@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const LINE =
-  "Away until the 9th. I will return rested, read 214 emails, and need a short holiday from the first 12.";
+  "Away until Monday the 9th. I will return rested, read 214 emails, and need a short holiday from the first 12.";
 
 const MAX_CHARS = 180;
 
