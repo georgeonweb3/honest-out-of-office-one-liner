@@ -1,45 +1,61 @@
-// The Honest Out-of-Office One-Liner — make.fun entry program (program/v1, node22).
-// Writes an honest out-of-office one-liner to /output/entry.txt.
-// The gate: UTF-8 text of 1 to 180 characters, not only white space.
+// Honest-OOO entry: leaves one truthful auto-reply for the judge.
+// Runs on Node 22 using only the standard library, fully offline.
+// The gate takes UTF-8 text between 1 and 180 characters, never
+// blank, so the program checks its constant, writes it, then reads
+// the file back and checks the stored copy a second time.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const LINE =
+// Tournament winner: a dated return, a counted inbox, and a holiday
+// needed from the first dozen messages waiting inside it.
+const AUTO_REPLY =
   "Away until Monday the 9th. I will return rested, read 214 emails, and need a short holiday from the first 12.";
 
-const MAX_CHARS = 180;
+const MAXIMUM = 180;
 
-function gateCheck(text: string): void {
-  const chars = [...text].length;
-  if (chars < 1 || chars > MAX_CHARS) {
-    throw new Error(`gate: entry is ${chars} characters, must be 1..${MAX_CHARS}`);
+// Code-point counting keeps the local measurement aligned with the
+// gate even if the text ever gains a multi-unit character.
+function tally(value: string): number {
+  return Array.from(value).length;
+}
+
+// Any breach raises immediately; nothing invalid reaches the disk.
+function screenReply(candidate: string): void {
+  const size = tally(candidate);
+  if (size === 0) {
+    throw new Error("auto-reply has no characters");
   }
-  if (text.trim().length === 0) {
-    throw new Error("gate: entry is only white space");
+  if (size > MAXIMUM) {
+    throw new Error(`auto-reply is ${size} characters, beyond ${MAXIMUM}`);
   }
-  if (text.includes("\n") || text.includes("\r")) {
-    throw new Error("gate: entry must be a single line");
+  if (candidate.trim() === "") {
+    throw new Error("auto-reply is blank");
+  }
+  if (/[\r\n]/.test(candidate)) {
+    throw new Error("auto-reply must fit on one line");
   }
 }
 
-function outputDir(): string {
-  return process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+// The sandbox writes under /output; rehearsals redirect the folder.
+function destinationFolder(): string {
+  const chosen = process.env.MAKEFUN_OUTPUT_DIR;
+  return chosen && chosen.length > 0 ? chosen : "/output";
 }
 
-function main(): void {
-  gateCheck(LINE);
-  const dir = outputDir();
-  mkdirSync(dir, { recursive: true });
-  const file = join(dir, "entry.txt");
-  writeFileSync(file, LINE, "utf8");
-  // Read back what the judge will read: the file must hold the line exactly,
-  // byte for byte, with no trailing newline added by the write.
-  const written = readFileSync(file, "utf8");
-  if (written !== LINE) {
-    throw new Error("verify: entry.txt does not hold the line exactly");
+function deliver(): void {
+  screenReply(AUTO_REPLY);
+  const folder = destinationFolder();
+  mkdirSync(folder, { recursive: true });
+  const path = join(folder, "entry.txt");
+  writeFileSync(path, AUTO_REPLY, "utf8");
+  // Verify the stored bytes equal the intended reply exactly, with
+  // no added newline and no silent shortening along the way.
+  const stored = readFileSync(path, "utf8");
+  if (stored !== AUTO_REPLY) {
+    throw new Error("stored auto-reply does not match the intended text");
   }
-  gateCheck(written);
+  screenReply(stored);
 }
 
-main();
+deliver();
